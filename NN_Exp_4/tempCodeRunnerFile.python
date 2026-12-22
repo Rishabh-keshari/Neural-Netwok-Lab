@@ -1,0 +1,149 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+class MLP:
+    def __init__(self, W1, b1, W2, b2, lr=0.5):
+        self.W1 = np.array(W1, dtype=float)
+        self.b1 = np.array(b1, dtype=float).reshape(-1, 1)
+        self.W2 = np.array(W2, dtype=float).reshape(-1, 1)
+        self.b2 = float(b2)
+        self.lr = lr
+
+    def forward(self, x):
+        self.x = np.array(x, dtype=float).reshape(-1, 1)
+        self.o1 = sigmoid(self.W1 @ self.x + self.b1)
+        self.y = sigmoid((self.W2.T @ self.o1).item() + self.b2)
+        return self.y
+
+    def backward(self, target):
+        e = target - self.y
+        d2 = e * self.y * (1 - self.y)
+        d1 = self.W2 * d2 * self.o1 * (1 - self.o1)
+
+        self.W2 += self.lr * d2 * self.o1
+        self.b2 += self.lr * d2
+        self.W1 += self.lr * d1 @ self.x.T
+        self.b1 += self.lr * d1
+
+        return e ** 2
+
+    def train(self, X, Y, epochs=10000):
+        history = []
+
+        for _ in range(epochs):
+            loss = 0
+
+            for x, y in zip(X, Y):
+                self.forward(x)
+                loss += self.backward(y)
+
+            history.append(loss)
+
+        return history
+
+
+def plot_results(model, X, Y, history, name):
+
+    xx, yy = np.meshgrid(
+        np.linspace(-0.2, 1.2, 300),
+        np.linspace(-0.2, 1.2, 300)
+    )
+
+    grid = np.c_[xx.ravel(), yy.ravel()]
+    pred = np.array([model.forward(p) for p in grid]).reshape(xx.shape)
+
+    # Decision boundary
+    plt.figure(figsize=(6, 5))
+    plt.contourf(xx, yy, pred > 0.5, levels=1, alpha=0.4,
+                 cmap="coolwarm")
+
+    for x, y in zip(X, Y):
+        plt.scatter(
+            x[0], x[1],
+            c="red" if y else "blue",
+            marker="o" if y else "x",
+            s=150
+        )
+
+    plt.title(f"Decision Boundary - {name}")
+    plt.xlabel("x1")
+    plt.ylabel("x2")
+    plt.grid(alpha=0.3)
+    plt.savefig(
+        f"decision_boundary_{name.lower()}.png",
+        dpi=150,
+        bbox_inches="tight"
+    )
+    plt.close()
+
+    # MSE vs Epoch
+    plt.figure(figsize=(6, 5))
+    plt.plot(range(1, len(history) + 1), history, linewidth=1.5)
+    plt.title(f"MSE vs Epoch - {name}")
+    plt.xlabel("Epoch")
+    plt.ylabel("MSE")
+    plt.ticklabel_format(axis="y", style="plain")
+    plt.grid(alpha=0.3)
+    plt.savefig(
+        f"mse_vs_epoch_{name.lower()}.png",
+        dpi=150,
+        bbox_inches="tight"
+    )
+    plt.close()
+
+
+W1 = [[0.2, 0.4],
+      [0.3, -0.5]]
+
+b1 = [[0.1],
+      [0.1]]
+
+W2 = [[0.6],
+      [-0.7]]
+
+b2 = 0.2
+
+X = np.array([
+    [0, 0],
+    [0, 1],
+    [1, 0],
+    [1, 1]
+])
+
+problems = {
+    "XOR": [0, 1, 1, 0],
+    "XNOR": [1, 0, 0, 1]
+}
+
+for name, Y in problems.items():
+
+    print("=" * 55)
+    print(f"Training MLP for {name}")
+    print("=" * 55)
+
+    model = MLP(W1, b1, W2, b2, lr=0.5)
+    history = model.train(X, Y, epochs=10000)
+
+    correct = 0
+
+    print("\nFinal Predictions:")
+
+    for x, target in zip(X, Y):
+        output = model.forward(x)
+        predicted = 1 if output >= 0.5 else 0
+
+        correct += predicted == target
+
+        print(
+            f"x = {x}, target = {target}, "
+            f"y_hat = {output:.4f}, predicted = {predicted}"
+        )
+
+    print(f"\nAccuracy = {correct}/4 = {correct * 25}%\n")
+
+    plot_results(model, X, Y, history, name)
+
+print("Training completed. Plots saved successfully.")
