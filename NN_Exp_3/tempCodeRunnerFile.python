@@ -1,0 +1,175 @@
+"""
+Experiment 3: Newton's Optimization Method
+--------------------------------------------
+Minimize f(W1, W2) = W1^3 + W1*W2 - W1^2 * W2^2
+Starting point: W(0) = [1, 1]^T
+Convergence condition: ||grad f(W)|| < epsilon,  epsilon = 1e-4
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+# ---------------------------------------------------------
+# 1. Objective function, Gradient, and Hessian
+# ---------------------------------------------------------
+def f(W):
+    W1, W2 = W
+    return W1**3 + W1 * W2 - (W1**2) * (W2**2)
+
+
+def gradient(W):
+    W1, W2 = W
+    df_dW1 = 3 * W1**2 + W2 - 2 * W1 * W2**2
+    df_dW2 = W1 - 2 * W1**2 * W2
+    return np.array([df_dW1, df_dW2])
+
+
+def hessian(W):
+    W1, W2 = W
+    d2f_dW1W1 = 6 * W1 - 2 * W2**2
+    d2f_dW1W2 = 1 - 4 * W1 * W2
+    d2f_dW2W2 = -2 * W1**2
+    return np.array([[d2f_dW1W1, d2f_dW1W2],
+                      [d2f_dW1W2, d2f_dW2W2]])
+
+
+# ---------------------------------------------------------
+# 2. Table-formatting helpers (fixed-width bordered table,
+#    no external libraries needed)
+# ---------------------------------------------------------
+HEADERS = ["Iter", "W(n)", "g(n)", "H^-1(n)", "f(W(n))"]
+WIDTHS  = [4, 20, 18, 24, 12]
+
+
+def fmt_vec(v, dec=4):
+    if v is None:
+        return "-"
+    return "[" + ", ".join(f"{x:.{dec}f}" for x in v) + "]"
+
+
+def fmt_mat_lines(m, dec=4):
+    if m is None:
+        return ["-"]
+    return ["[" + ", ".join(f"{x:.{dec}f}" for x in row) + "]" for row in m]
+
+
+def sep_line():
+    return "+" + "+".join("-" * (w + 2) for w in WIDTHS) + "+"
+
+
+def fmt_row(cells):
+    return "|" + "|".join(f" {c:<{w}} " for c, w in zip(cells, WIDTHS)) + "|"
+
+
+def print_table(rows):
+    print(sep_line())
+    print(fmt_row(HEADERS))
+    print(sep_line())
+    for (it, Wc, gc, Hlines, fc) in rows:
+        n_lines = max(len(Hlines), 1)
+        for i in range(n_lines):
+            cells = [
+                str(it) if i == 0 else "",
+                Wc if i == 0 else "",
+                gc if i == 0 else "",
+                Hlines[i] if i < len(Hlines) else "",
+                fc if i == 0 else "",
+            ]
+            print(fmt_row(cells))
+        print(sep_line())
+
+
+# ---------------------------------------------------------
+# 3. Newton's Optimization Method
+# ---------------------------------------------------------
+def newtons_method(W0, epsilon=1e-4, max_iter=100):
+    W = np.array(W0, dtype=float)
+    f_history = [f(W)]
+    W_history = [W.copy()]
+    table_rows = [(0, fmt_vec(W), "-", ["-"], f"{f(W):.6f}")]
+
+    n = 0
+    while True:
+        g = gradient(W)
+        grad_norm = np.linalg.norm(g)
+
+        if grad_norm < epsilon:        # Convergence condition ||grad f(W)|| < epsilon
+            converged_at = n
+            converged_norm = grad_norm
+            break
+
+        H = hessian(W)
+        H_inv = np.linalg.inv(H)
+        correction = H_inv @ g          # Newton correction = H^-1(n) . g(n)
+        W_new = W - correction
+        n += 1
+
+        table_rows.append((
+            n, fmt_vec(W_new), fmt_vec(g), fmt_mat_lines(H_inv),
+            f"{f(W_new):.6f}"
+        ))
+
+        f_history.append(f(W_new))
+        W_history.append(W_new.copy())
+        W = W_new
+
+        if n >= max_iter:
+            converged_at, converged_norm = n, grad_norm
+            break
+
+    print_table(table_rows)
+    print(f"\nConverged after {converged_at} iterations "
+          f"(||grad f(W)|| = {converged_norm:.2e} < {epsilon})")
+
+    return W, f_history, W_history
+
+
+# ---------------------------------------------------------
+# 4. Manual verification of the first iteration
+# ---------------------------------------------------------
+def verify_first_iteration():
+    print("=" * 60)
+    print("MANUAL VERIFICATION OF ITERATION 1")
+    print("=" * 60)
+    W0 = np.array([1.0, 1.0])
+    g0 = gradient(W0)
+    H0 = hessian(W0)
+    det_H0 = H0[0, 0] * H0[1, 1] - H0[0, 1] * H0[1, 0]
+    H0_inv = np.linalg.inv(H0)
+    correction0 = H0_inv @ g0
+    W1 = W0 - correction0
+
+    print(f"W(0)        = {W0}")
+    print(f"g(0)        = {g0}")
+    print(f"H(0)        =\n{H0}")
+    print(f"det(H(0))   = {det_H0}")
+    print(f"H^-1(0)     =\n{H0_inv}")
+    print(f"Correction  = {correction0}")
+    print(f"W(1)        = {W1}")
+    print(f"f(W(1))     = {f(W1):.6f}")
+    print("=" * 60 + "\n")
+
+
+# ---------------------------------------------------------
+# 5. Run everything
+# ---------------------------------------------------------
+if __name__ == "__main__":
+    verify_first_iteration()
+
+    W0 = [1, 1]
+    W_final, f_history, W_history = newtons_method(W0, epsilon=1e-4)
+
+    print(f"\nFinal optimum: W* = {W_final}")
+    print(f"f(W*) = {f(W_final):.6e}")
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(range(len(f_history)), f_history, marker='o', linestyle='-', color='b')
+    plt.xlabel('Iteration (n)')
+    plt.ylabel('f(W)')
+    plt.title("Convergence of f(W) using Newton's Optimization Method")
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig('convergence_plot.png', dpi=150)
+    print("\nConvergence plot saved as 'convergence_plot.png'")
+    plt.show()

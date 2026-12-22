@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/.idea/NN&amp;DL.iml" filepath="$PROJECT_DIR$/.idea/NN&amp;DL.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/nn-exp-3.iml" filepath="$PROJECT_DIR$/.idea/nn-exp-3.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/nn-exp-4.iml" filepath="$PROJECT_DIR$/.idea/nn-exp-4.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/nn-exp-5.iml" filepath="$PROJECT_DIR$/.idea/nn-exp-5.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/nn-exp-7.iml" filepath="$PROJECT_DIR$/.idea/nn-exp-7.iml" />
+    </modules>
+  </component>
+</project>
